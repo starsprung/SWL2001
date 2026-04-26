@@ -205,6 +205,38 @@ void region_us_915_config( smtc_real_t* real )
     }
 #endif
 
+#if defined( LBM_US915_FORCE_SUB_BAND )
+    /* Bench-local override (see patches/0001-us915-pre-join-sub-band-pinning.patch):
+     * clear every channel and re-enable only the 8 x 125 kHz channels of
+     * the configured sub-band plus its paired 500 kHz channel, so JOIN
+     * REQUEST lands on the correct channels for private single-sub-band
+     * gateways (e.g. ChirpStack `us915_X` gateway bridges). */
+#if ( LBM_US915_FORCE_SUB_BAND < 1 ) || ( LBM_US915_FORCE_SUB_BAND > 8 )
+#error "LBM_US915_FORCE_SUB_BAND must be in 1..8"
+#endif
+    {
+        uint8_t sub_band_idx = (uint8_t)( LBM_US915_FORCE_SUB_BAND ) - 1u;
+        uint8_t first_125    = sub_band_idx * 8u;
+        uint8_t ch_500       = 64u + sub_band_idx;
+
+        for( uint8_t i = 0; i < NUMBER_OF_TX_CHANNEL_US_915; i++ )
+        {
+            SMTC_PUT_BIT8( channel_index_enabled, i, CHANNEL_DISABLED );
+        }
+        for( uint8_t i = first_125; i < first_125 + 8u; i++ )
+        {
+            SMTC_PUT_BIT8( channel_index_enabled, i, CHANNEL_ENABLED );
+            dr_bitfield_tx_channel[i] = DEFAULT_TX_DR_125_BIT_FIELD_US_915;
+        }
+        SMTC_PUT_BIT8( channel_index_enabled, ch_500, CHANNEL_ENABLED );
+        dr_bitfield_tx_channel[ch_500] = DEFAULT_TX_DR_500_BIT_FIELD_US_915;
+
+        SMTC_MODEM_HAL_TRACE_PRINTF( "US915 sub-band %u pinned (125k %u-%u + 500k %u)\n",
+                                     (unsigned)LBM_US915_FORCE_SUB_BAND,
+                                     first_125, first_125 + 7u, ch_500 );
+    }
+#endif
+
     first_ch_mask_received = ch_mask_after_join_init;
 }
 
