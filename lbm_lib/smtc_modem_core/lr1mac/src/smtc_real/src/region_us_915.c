@@ -206,11 +206,10 @@ void region_us_915_config( smtc_real_t* real )
 #endif
 
 #if defined( LBM_US915_FORCE_SUB_BAND )
-    /* Bench-local override (see patches/0001-us915-pre-join-sub-band-pinning.patch):
-     * clear every channel and re-enable only the 8 x 125 kHz channels of
+    /* Clear every channel and re-enable only the 8 x 125 kHz channels of
      * the configured sub-band plus its paired 500 kHz channel, so JOIN
      * REQUEST lands on the correct channels for private single-sub-band
-     * gateways (e.g. ChirpStack `us915_X` gateway bridges). */
+     * gateways. */
 #if ( LBM_US915_FORCE_SUB_BAND < 1 ) || ( LBM_US915_FORCE_SUB_BAND > 8 )
 #error "LBM_US915_FORCE_SUB_BAND must be in 1..8"
 #endif
